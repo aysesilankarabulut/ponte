@@ -63,13 +63,39 @@ def looks_like_test(line):
     return False
 
 
-def read_report(text, model, direct=False):
+CODE_THRESHOLD = 0.7    # ad benzerliği eşiği: geliştirme raporlarında 3000 satırda 0 yanlış atama
+
+
+def code_assign(line):
+    """Satırı modele sormadan kodla atar: birimi tek tahlile aitse ya da adı (ad benzerliği ≥ 0,7)
+    aynı birimdeki tahliller arasında açıkça birine uyuyorsa. Emin değilse None."""
+    candidates = [c for c, u in UNITS.items() if rh.find_unit(line, u) >= 0]
+    if len(candidates) == 1:
+        return candidates[0]
+    if not candidates:
+        return None
+    label = rh.line_label(line)
+    best = max(candidates, key=lambda c: rh.name_similarity(label, c))
+    return best if rh.name_similarity(label, best) >= CODE_THRESHOLD else None
+
+
+def read_report(text, model, direct=False, code_first=False):
     """Rapordaki tahlil satırlarını okur. Okunan satırları ve okunamayan satırları döndürür.
-    direct=True: birimi tek bir tahlile ait olan satırları modele sormadan kod atar (daha hızlı)."""
+    direct=True: birimi tek bir tahlile ait olan satırları modele sormadan kod atar (daha hızlı).
+    code_first=True: kodun emin olduğu bütün satırları kod atar; dil modeline sadece birimi olan
+    ama kodun emin olmadığı satırlar sorulur (rapor başına ortalama ~2 satır; en hızlı yol)."""
     lines = candidate_lines(text)
     pairs = []                                        # (satır no, kod)
     ask = list(range(1, len(lines) + 1))
-    if direct:
+    if code_first:
+        for i in list(ask):
+            code = code_assign(lines[i - 1])
+            has_unit = any(rh.find_unit(lines[i - 1], u) >= 0 for u in UNIT_TESTS)
+            if code:
+                pairs.append({"n": i, "code": code})
+            if code or not has_unit:                  # birimi olmayan satır zaten okunamaz
+                ask.remove(i)
+    elif direct:
         for i in list(ask):
             code = direct_code(lines[i - 1])
             if code:
@@ -205,3 +231,33 @@ def warm_up(model):
         urllib.request.urlopen(req, timeout=300).read()
     except Exception:
         pass
+
+
+def quick_explanation(rows):
+    """Modelsiz, anında açıklama: her normal dışı sonuç için kodun güvenli cümlesi."""
+    facts = ex.build_facts(rows, NAMES)
+    accepted, rejected, added = verify([], facts)
+    return {"facts": facts, "accepted": accepted, "rejected": rejected, "added": added,
+            "markdown": ex.render(facts, accepted, added), "seconds": 0.0}
+
+
+def template_questions(facts, lang):
+    """Modelsiz, anında doktor soruları (5 dilde hazır şablonlar)."""
+    doc_names = dict(zip(TESTS.loinc, TESTS[f"name_{lang}"]))
+    final = dq.compose([], facts, dq.top_abnormal(facts), lang, doc_names)
+    return {"final": final, "rejected": [], "seconds": 0.0}
+
+
+def ai_job(rows, lang, model, job):
+    """Arka planda çalışır: dil modeli açıklamayı ve doktor sorularını yazar. Sonuçları 'job'
+    sözlüğüne yazar; arayüz bu sözlüğe bakarak ekranı yeniler. Streamlit'e dokunmaz."""
+    try:
+        for kind, item in explain_stream(rows, model):
+            if kind == "cümle":
+                job["live"].append(item)
+            else:
+                job["expl"] = item
+        job["ques"] = doctor_questions(job["expl"]["facts"], lang, model)
+    except Exception as err:                          # Ollama kapalı vb.: kodun açıklaması kalır
+        job["error"] = f"{type(err).__name__}: {err}"
+    job["done"] = True

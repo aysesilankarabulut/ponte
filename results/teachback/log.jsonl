@@ -1,1 +1,7 @@
 {"time": "2026-11-25 18:05:36", "report": "46b933af5d", "model": "llama3.1:8b", "attempt": 1, "kinds": ["bulma", "yön", "eylem"], "correct": [false, true, true], "score": 2}
+{"time": "2026-11-30 07:45:46", "report": "8cd07ada5a", "model": "llama3.1:8b", "attempt": 1, "kinds": ["bulma", "yön", "eylem"], "correct": [false, false, true], "score": 1}
+{"time": "2026-11-30 07:46:17", "report": "8cd07ada5a", "model": "llama3.1:8b", "attempt": 2, "kinds": ["bulma", "yön", "eylem"], "correct": [true, true, true], "score": 3}
+{"time": "2026-11-30 07:48:03", "report": "7073ec1932", "model": "llama3.1:8b", "attempt": 1, "kinds": ["bulma", "yön", "eylem"], "correct": [true, true, true], "score": 3}
+{"time": "2026-12-01 11:08:49", "report": "8cd07ada5a", "model": "llama3.1:8b", "attempt": 1, "kinds": ["bulma", "yön", "eylem"], "correct": [true, true, true], "score": 3}
+{"time": "2026-12-01 11:39:07", "report": "7073ec1932", "model": "llama3.1:8b", "attempt": 1, "kinds": ["bulma", "yön", "eylem"], "correct": [true, true, true], "score": 3}
+{"time": "2026-12-01 13:27:25", "report": "8cd07ada5a", "model": "llama3.1:8b", "attempt": 1, "kinds": ["bulma", "yön", "eylem"], "correct": [true, true, true], "score": 3}

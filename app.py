@@ -22,6 +22,7 @@ for _f in (ROOT / "src").glob("*.py"):
     sys.modules.pop(_f.stem, None)
 
 import pipeline as p                              # noqa: E402
+import feedback as fb                             # noqa: E402
 import teachback as tb                            # noqa: E402
 import ocr                                        # noqa: E402
 import ui_style as ui                             # noqa: E402
@@ -131,52 +132,165 @@ with st.container(border=True):
 
 st.markdown(ui.TRUST_HTML, unsafe_allow_html=True)
 
+def local_address(port=8501):
+    """Bu bilgisayarın ev ağındaki adresi (telefondan açmak için). İnternete veri göndermez:
+    UDP 'bağlantısı' sadece hangi ağ kartının kullanılacağını öğrenmek içindir."""
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("10.255.255.255", 1))
+            ip = sock.getsockname()[0]
+    except OSError:
+        return None
+    return None if ip.startswith("127.") else f"http://{ip}:{port}"
+
+
+with st.expander("📱 Telefondan açın"):
+    url = local_address()
+    if url:
+        st.markdown(f"Telefonunuz bu bilgisayarla **aynı Wi-Fi ağındayken** telefonun tarayıcısında açın:  \n"
+                    f"### {url}")
+        try:
+            import io
+            import qrcode
+            buf = io.BytesIO()
+            qrcode.make(url).save(buf)
+            st.image(buf.getvalue(), width=200, caption="Ya da telefonun kamerasıyla bu kodu okutun")
+        except ImportError:
+            st.caption("QR kod için: pip install qrcode")
+        st.caption("Açılmazsa: Wi-Fi'nin Windows'ta \"Özel ağ\" olarak ayarlı olduğunu ve Windows "
+                   "Güvenlik Duvarı'nın Python'a izin verdiğini kontrol edin. Okul, yurt ya da kafe "
+                   "ağları cihazların birbirini görmesini engelleyebilir.")
+    else:
+        st.caption("Bu bilgisayar şu an bir ağa bağlı görünmüyor.")
+
 with st.expander("Gelişmiş ayarlar"):
     model = st.selectbox("Dil modeli", ["llama3.1:8b", "llama3.2:3b"],
                          help="8B daha doğru ama daha yavaş; 3B daha hızlı ama çok daha fazla hata yapar.")
     st.caption("Uygulama, dil modelini Ollama ile bu bilgisayarda çalıştırır.")
 warm(model)
 
+@st.cache_resource
+def ai_jobs():
+    """Arka planda çalışan yapay zekâ işleri (rapor parmak izi + model → iş durumu)."""
+    return {}
+
+
 if go:
     st.session_state.pop("result", None)
     try:
-        with st.status("Rapor işleniyor…", expanded=True) as status:
+        with st.status("Raporunuz okunuyor…", expanded=False) as status:
             lang = p.detect_lang(text)
-            st.write(f"Rapor dili: **{p.LANG_NAMES_TR[lang]}**")
-            st.write("1/3 · Tahlil değerleri okunuyor…")
-            read = p.read_report(text, model, direct=True)
+            read = p.read_report(text, model, code_first=True)
             if not read["rows"]:
                 status.update(label="Raporda tanınan bir tahlil bulunamadı.", state="error")
                 st.stop()
-            st.write(f"✓ {len(read['rows'])} tahlil okundu ({read['seconds']:.0f} sn). "
-                     f"Açıklama hazırlanırken değerlerinize göz atabilirsiniz:")
-            preview = p.results_table(p.ex.build_facts(read["rows"], p.NAMES))
-            preview["Durum"] = preview["Durum"].map(STATUS_ICON)
-            st.dataframe(preview, hide_index=True)
-            st.write("2/3 · Açıklama yazılıyor — her cümle doğrulandıktan sonra burada görünür:")
-            live, shown, expl = st.empty(), [], None
-            for kind, item in p.explain_stream(read["rows"], model):
-                if kind == "cümle":
-                    name = p.NAMES.get(item["fact"], {}).get("name_tr", "")
-                    if item["problem"]:
-                        shown.append(f"- ~~{item['text']}~~ ⛔ _{item['problem']}: reddedildi, "
-                                     f"yerine güvenli cümle konacak_")
-                    else:
-                        shown.append(f"- **{name}:** {item['text']}")
-                    live.markdown("\n".join(shown))
-                else:
-                    expl = item
-            st.write(f"✓ Açıklama hazır ({expl['seconds']:.0f} sn)")
-            st.write("3/3 · Doktorunuza sorabileceğiniz sorular hazırlanıyor…")
-            ques = p.doctor_questions(expl["facts"], lang, model)
-            st.write(f"✓ Sorular hazır ({ques['seconds']:.0f} sn)")
-            status.update(label="Tamamlandı", state="complete", expanded=False)
-        rid = tb.report_id(text)
-        st.session_state["result"] = {"lang": lang, "read": read, "expl": expl, "ques": ques, "rid": rid,
-                                      "teach": tb.make_questions(expl["facts"], seed=int(rid, 16) % 10_000)}
+            status.update(label=f"{len(read['rows'])} tahlil okundu ({read['seconds']:.0f} sn)",
+                          state="complete")
     except urllib.error.URLError:
         st.error("Dil modeline bağlanılamadı. Ollama açık mı? "
                  "Görev çubuğunda lama simgesi görünmüyorsa Ollama uygulamasını başlatın.")
+        st.stop()
+    rid = tb.report_id(text)
+    expl0 = p.quick_explanation(read["rows"])            # anında: kodun güvenli cümleleri
+    job_key = f"{rid}:{model}"
+    job = {"live": [], "expl": None, "ques": None, "done": False, "error": None}
+    ai_jobs()[job_key] = job
+    threading.Thread(target=p.ai_job, args=(read["rows"], lang, model, job), daemon=True).start()
+    st.session_state["result"] = {"lang": lang, "read": read, "expl": expl0, "rid": rid, "job": job_key,
+                                  "ques": p.template_questions(expl0["facts"], lang),
+                                  "teach": tb.make_questions(expl0["facts"], seed=int(rid, 16) % 10_000)}
+
+def current_job(res):
+    return ai_jobs().get(res.get("job"))
+
+
+@st.fragment(run_every=2)
+def explanation_view(res):
+    """Açıklama: önce kodun cümleleri; yapay zekânın doğrulanmış cümleleri geldikçe onların yerine geçer."""
+    facts = res["expl"]["facts"]
+    job = current_job(res)
+    abnormal = [c for c, f in facts.items() if f["flag"] != "N"]
+    if job and job["expl"]:
+        model_by = {c: [x["text"] for x in job["expl"]["accepted"] if x["fact"] == c] for c in abnormal}
+        code_by = {c: [x["text"] for x in job["expl"]["added"] if x["fact"] == c] for c in abnormal}
+    else:
+        live = job["live"] if job else []
+        model_by = {c: [x["text"] for x in live if x["fact"] == c and not x["problem"]] for c in abnormal}
+        code_by = {c: [] if model_by[c] else [x["text"] for x in res["expl"]["added"] if x["fact"] == c]
+                   for c in abnormal}
+    if abnormal:
+        if job and not job["done"]:
+            n = sum(1 for c in abnormal if model_by[c])
+            st.caption(f"✍️ Yapay zekâ açıklamaları daha anlaşılır hale getiriyor ({n}/{len(abnormal)}). "
+                       f"Bu sırada okumaya ve soruları cevaplamaya başlayabilirsiniz.")
+        elif job and job["error"]:
+            st.caption("Yapay zekâ şu an çalışmadığı için açıklamaları uygulamanın kendisi yazdı.")
+        st.caption("Yeşil bant referans aralığını, renkli çizgi sizin değerinizi gösterir. "
+                   "Aralıktan en çok uzaklaşan değerler en üsttedir.")
+    order = sorted(abnormal, key=lambda c: (not facts[c].get("urgent"), -deviation(facts[c])))
+    pending = bool(job and not job["done"])
+    for code in order:
+        st.markdown(ui.result_card(facts[code], model_by[code] + code_by[code],
+                                   by_code=not model_by[code] and not pending),
+                    unsafe_allow_html=True)
+    low = [f["name"] for f in facts.values() if f["flag"] == "L"]
+    if low:
+        st.markdown(ui.note(f"Referans aralığının altındaki değerleriniz ({ui.esc(', '.join(low))}) "
+                            f"için doktorunuza danışmanız önerilir."), unsafe_allow_html=True)
+    sex = [f["name"] for f in facts.values() if f["flag"] != "N" and f.get("sex_specific")]
+    if sex:
+        st.markdown(ui.note(f"{ui.esc(', '.join(sex))}: {SEX_NOTE}"), unsafe_allow_html=True)
+    normal = [f["name"] for f in facts.values() if f["flag"] == "N"]
+    if normal:
+        with st.expander(f"Referans aralığında olan {len(normal)} sonucunuz"):
+            st.write(", ".join(normal) + ".")
+    if abnormal:
+        st.markdown(ui.note(EMERGENCY_NOTE, "emergency"), unsafe_allow_html=True)
+    st.caption("Açıklamayı okuduktan sonra **✅ Anladım mı?** sekmesinde 3 kısa soruyla "
+               "kendinizi kontrol edebilirsiniz.")
+
+
+@st.fragment(run_every=2)
+def questions_view(res):
+    job = current_job(res)
+    ques = job["ques"] if job and job["ques"] else res["ques"]
+    lang_tr = p.LANG_NAMES_TR[res["lang"]]
+    if job and not job["done"]:
+        st.caption("Yapay zekâ size özel soruları hazırlıyor; şimdilik hazır sorular gösteriliyor.")
+    st.caption(f"Soruları Türkçe okuyun; doktorunuza {lang_tr} hallerini gösterebilirsiniz.")
+    for i, q in enumerate(ques["final"], 1):
+        c1, c2 = st.columns(2)
+        c1.markdown(f"**{i}.** {q['tr']}")
+        c2.markdown(f"_{q['doc']}_")
+    export = "\n".join(f"{i}. {q['doc']}\n   ({q['tr']})" for i, q in enumerate(ques["final"], 1))
+    st.download_button("Soruları indir (.txt)", export, file_name="doktor_sorulari.txt")
+
+
+@st.fragment(run_every=2)
+def verification_view(res):
+    job = current_job(res)
+    if not job or not job["done"] or not job["expl"]:
+        st.caption("Yapay zekâ henüz yazıyor. Bitince burada kaç cümlenin doğrulamadan geçtiği görünecek.")
+        if job:
+            for x in job["live"]:
+                if x["problem"]:
+                    st.warning(f"**{x['problem']}** — {x['text']}")
+        return
+    e, q = job["expl"], job["ques"] or res["ques"]
+    n_model = len(e["accepted"]) + len(e["rejected"])
+    st.markdown(f"- Modelin yazdığı cümle: **{n_model}**\n"
+                f"- Doğrulamadan geçen: **{len(e['accepted'])}**\n"
+                f"- Reddedilen: **{len(e['rejected'])}**\n"
+                f"- Kodun eklediği güvenli cümle: **{len(e['added'])}**\n"
+                f"- Reddedilen doktor sorusu: **{len(q['rejected'])}**")
+    for r in e["rejected"]:
+        st.warning(f"**{r['problem']}** — {r['text']}")
+    for r in q["rejected"]:
+        st.warning(f"**{r['problem']}** — {r['tr']}")
+    st.caption(f"Okuma {res['read']['seconds']:.0f} sn (modele sorulan satır: {res['read']['asked']}) · "
+               f"açıklama {e['seconds']:.0f} sn · sorular {q['seconds']:.0f} sn")
+
 
 # ---------------------------------------------------------------- sonuçlar
 res = st.session_state.get("result")
@@ -196,6 +310,10 @@ if res:
         st.markdown(ui.note(f"<b>Önemli:</b> {ui.esc(', '.join(urgent))} değeriniz referans aralığının üst "
                             f"sınırının iki katından fazla. Bu sonuçları doktorunuzla en kısa sürede "
                             f"konuşun.", "urgent"), unsafe_allow_html=True)
+    if abnormal:
+        ab_codes = [c for c, f in facts.items() if f["flag"] != "N"]
+        top = sorted(ab_codes, key=lambda c: (not facts[c].get("urgent"), -deviation(facts[c])))[:3]
+        st.markdown(ui.top_summary(facts, top, len(ab_codes)), unsafe_allow_html=True)
     if res["read"]["unread"]:
         with st.expander(f"{len(res['read']['unread'])} satır okunamadı. Lütfen raporunuzdan kontrol edin."):
             st.caption("Bu satırlarda bir tahlil sonucu var gibi görünüyor ama tahlilin adı, değeri ya da "
@@ -203,36 +321,11 @@ if res:
             for line in res["read"]["unread"]:
                 st.code(line, language=None)
 
-    tab1, tab_tb, tab2, tab3, tab4 = st.tabs(["💬 Açıklama", "✅ Anladım mı?", "📋 Sonuçlar",
-                                             "❓ Doktora sorular", "🔍 Doğrulama"])
+    tab1, tab_tb, tab2, tab3, tab4, tab_fb = st.tabs(["💬 Açıklama", "✅ Anladım mı?", "📋 Sonuçlar",
+                                                     "❓ Doktora sorular", "🔍 Doğrulama", "📝 Değerlendirme"])
 
     with tab1:
-        e = res["expl"]
-        if abnormal:
-            st.caption("Yeşil bant referans aralığını, renkli çizgi sizin değerinizi gösterir. "
-                       "Aralıktan en çok uzaklaşan değerler en üsttedir.")
-        order = sorted([c for c, f in facts.items() if f["flag"] != "N"],
-                       key=lambda c: (not facts[c].get("urgent"), -deviation(facts[c])))
-        for code in order:
-            model_s = [x["text"] for x in e["accepted"] if x["fact"] == code]
-            code_s = [x["text"] for x in e["added"] if x["fact"] == code]
-            st.markdown(ui.result_card(facts[code], model_s + code_s, by_code=not model_s),
-                        unsafe_allow_html=True)
-        low = [f["name"] for f in facts.values() if f["flag"] == "L"]
-        if low:
-            st.markdown(ui.note(f"Referans aralığının altındaki değerleriniz ({ui.esc(', '.join(low))}) "
-                                f"için doktorunuza danışmanız önerilir."), unsafe_allow_html=True)
-        sex = [f["name"] for f in facts.values() if f["flag"] != "N" and f.get("sex_specific")]
-        if sex:
-            st.markdown(ui.note(f"{ui.esc(', '.join(sex))}: {SEX_NOTE}"), unsafe_allow_html=True)
-        normal = [f["name"] for f in facts.values() if f["flag"] == "N"]
-        if normal:
-            with st.expander(f"Referans aralığında olan {len(normal)} sonucunuz"):
-                st.write(", ".join(normal) + ".")
-        if abnormal:
-            st.markdown(ui.note(EMERGENCY_NOTE, "emergency"), unsafe_allow_html=True)
-        st.caption("Açıklamayı okuduktan sonra **✅ Anladım mı?** sekmesinde 3 kısa soruyla "
-                   "kendinizi kontrol edebilirsiniz.")
+        explanation_view(res)
 
     with tab_tb:
         st.markdown("Açıklamayı doğru anladığınızdan emin olmak için 3 kısa soru. "
@@ -271,30 +364,37 @@ if res:
         st.dataframe(table, hide_index=True)
 
     with tab3:
-        lang_tr = p.LANG_NAMES_TR[res["lang"]]
-        st.caption(f"Soruları Türkçe okuyun; doktorunuza {lang_tr} hallerini gösterebilirsiniz.")
-        for i, q in enumerate(res["ques"]["final"], 1):
-            c1, c2 = st.columns(2)
-            c1.markdown(f"**{i}.** {q['tr']}")
-            c2.markdown(f"_{q['doc']}_")
-        export = "\n".join(f"{i}. {q['doc']}\n   ({q['tr']})"
-                           for i, q in enumerate(res["ques"]["final"], 1))
-        st.download_button("Soruları indir (.txt)", export, file_name="doktor_sorulari.txt")
+        questions_view(res)
 
     with tab4:
-        e = res["expl"]
-        n_model = len(e["accepted"]) + len(e["rejected"])
-        st.markdown(f"- Modelin yazdığı cümle: **{n_model}**\n"
-                    f"- Doğrulamadan geçen: **{len(e['accepted'])}**\n"
-                    f"- Reddedilen: **{len(e['rejected'])}**\n"
-                    f"- Kodun eklediği güvenli cümle: **{len(e['added'])}**\n"
-                    f"- Reddedilen doktor sorusu: **{len(res['ques']['rejected'])}**")
-        for r in e["rejected"]:
-            st.warning(f"**{r['problem']}** — {r['text']}")
-        for r in res["ques"]["rejected"]:
-            st.warning(f"**{r['problem']}** — {r['tr']}")
-        st.caption(f"Süreler: okuma {res['read']['seconds']:.0f} sn · açıklama {e['seconds']:.0f} sn · "
-                   f"sorular {res['ques']['seconds']:.0f} sn · model: {model}")
+        verification_view(res)
+
+    with tab_fb:
+        st.markdown("Ponte'yi denediğiniz için teşekkürler! Bu kısa anket bitirme projesinin "
+                    "değerlendirmesinde kullanılacak (yaklaşık 3 dakika).")
+        st.caption("İsminiz kaydedilmez; size verilen katılımcı kodunu yazın (ör. K1). "
+                   "1 = Kesinlikle katılmıyorum, 5 = Kesinlikle katılıyorum.")
+        done_key = f"fb_done_{res['rid']}"
+        if st.session_state.get(done_key):
+            st.success("Cevaplarınız kaydedildi. Katkınız için çok teşekkürler!", icon="🙏")
+        else:
+            with st.form(f"feedback_{res['rid']}"):
+                code = st.text_input("Katılımcı kodu", max_chars=10, placeholder="K1")
+                st.markdown("**Uygulamayı kullanma deneyiminiz**")
+                sus = [st.radio(f"{i}. {q}", fb.SCALE, index=None, horizontal=True, key=f"sus_{i}")
+                       for i, q in enumerate(fb.SUS, 1)]
+                st.markdown("**Ponte hakkında**")
+                ponte = [st.radio(q, fb.SCALE, index=None, horizontal=True, key=f"pq_{i}")
+                         for i, q in enumerate(fb.PONTE, 1)]
+                comment = st.text_area("Neyi beğendiniz, neyi değiştirelim? (isteğe bağlı)")
+                send = st.form_submit_button("Cevaplarımı gönder", type="primary")
+            if send:
+                if not code.strip() or any(a is None for a in sus + ponte):
+                    st.warning("Lütfen katılımcı kodunu yazın ve bütün soruları cevaplayın.")
+                else:
+                    fb.save(code, res["rid"], [int(a) for a in sus], [int(a) for a in ponte], comment)
+                    st.session_state[done_key] = True
+                    st.rerun()
 
     st.markdown(ui.note(DISCLAIMER), unsafe_allow_html=True)
 

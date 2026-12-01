@@ -4,3 +4,4 @@ pytesseract
 pypdf
 pillow
 pytest
+qrcode

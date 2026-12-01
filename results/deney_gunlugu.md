@@ -157,7 +157,7 @@ Deney verisi:
 |---|---|---|---|---|---|---|---|---|---|
 | v1: psm 6 | %86,0 | %95,7 | %98,5 | %86,2 | %64,1 | 78/692 | 11 | **67** | 32 |
 | v2: psm 4 + "tahlile benzeyen satır" uyarısı | %89,0 | %93,4 | %98,7 | %79,3 | %83,2 | 69/692 | 48 | **21** | 15 |
-| v3: psm 4 ve 6, iyi olan seçilir | (bekleniyor) | | | | | | | | |
+| **v3: psm 4 ve 6, iyi olan seçilir (son)** | **%89,6** | %94,6 | %98,9 | %80,2 | %83,2 | 69/692 | 48 | **21** | 15 |
 
 Bulgular:
 - Noktalı biçimdeki ("Hemoglobin ........ 12,9") noktaları OCR harf ya da sayı sanıyor ("Eisen ve. essen 41,4"). Bazen bu sayıları değere karıştırıyor (kreatinin 0,8 → 58).
@@ -167,4 +167,64 @@ Bulgular:
 - **Güvenlik:** v1'de kaçırılan anormal değerlerin çoğu kullanıcıya hiç gösterilmeden kayboluyordu (67). "Adı bir tahlile benzeyen, sayı içeren ama okunamayan satırı göster" kuralıyla sessiz kayıp 21'e indi.
   - Bu kural temiz metinde (60 rapor) 0 yanlış uyarı verdi.
 - Siyah-beyaza çevirme (eşikleme) OCR'ı kötüleştirdi (%83–87); kullanılmadı.
+- Son sürümde (v3) 60 fotoğrafta ortalama süre: OCR 6 sn + okuma 120 sn.
+- Kalan en zayıf biçim, "columns" (%80,2). Bu biçimdeki dar sütunları OCR bazen kaydırıyor; düzeltme denenmedi (zaman).
+- Karşılaştırma: aynı 60 rapor metin olarak verildiğinde %100 (bölüm 9). Yani fotoğraftaki kayıp tamamen OCR aşamasından geliyor.
 - **Sınırlılık:** Fotoğraflar sentetik bozulmalarla üretildi; gerçek telefon fotoğraflarında (perspektif, buruşuk kâğıt, el yazısı notlar) sonuç farklı olabilir. Bu yüzden arayüzde OCR metni analizden önce kullanıcıya gösterilir ve düzeltilebilir.
+
+## 11. Hızlandırma: önce kod okur, model sadece emin olunamayan satıra bakar
+Sorun: Kullanıcı testi sırasında uygulamanın çok yavaş olduğu görüldü. Okuma ~2 dakika, açıklama 3–5 dakika sürüyordu ve kullanıcı bu sürede boş ekrana bakıyordu.
+
+Yapılan değişiklik:
+- **Kod-önce okuma:** Satırdaki birime uyan tek bir tahlil varsa, kod onu doğrudan atar. Birden fazla aday varsa, adı en çok benzeyen aday seçilir; ama benzerlik en az 0,7 olmalı. Kodun emin olamadığı satırlar (çoğunlukla "HB", "ALP" gibi kısaltmalar) modele sorulur.
+- **Anında sonuç:** Okuma biter bitmez ekranda şunlar hazır olur: sonuç kartları, kodun yazdığı güvenli açıklama cümleleri, hazır doktor soruları ve "Anladım mı?" soruları.
+- **Arka planda yapay zekâ:** Model açıklamaları ve doktor sorularını arka planda yazar. Her cümle doğrulamadan geçince ekrandaki kod cümlesinin yerine geçer.
+
+| Ölçüt | Sonuç |
+|---|---|
+| Kodun doğrudan atadığı satır | %94 |
+| Kodun yanlış atadığı satır (eşik 0,7; dağınık + son setler, 4800 satır) | **0** |
+| Rapor başına modele sorulan satır | ~1,9 (önceden bütün satırlar) |
+| Alan doğruluğu | %99,8 (önceki yöntemle aynı düzeyde) |
+
+- Kullanıcının ilk sonucu görme süresi ~2 dakikadan yaklaşık yarım dakikaya indi (arayüzde gözlem; ayrıca ölçülmedi).
+- Bu değişiklik, kullanıcı testinden gelen geri bildirimle yapıldı. K5 ve K4 testi hızlandırılmış sürümle yaptı.
+
+## 12. Kullanıcı testi
+Yöntem: Ayrıntılar `kullanici_testi_rehberi.md` dosyasında.
+- Katılımcı rapor okuyup açıklamayı inceledi, "Anladım mı?" bölümündeki 3 soruyu cevapladı, sonra anketi doldurdu.
+- Anket: SUS (10 madde, 0–100) ve Ponte'ye özel 3 soru (1–5).
+- Katılımcılar kodla kaydedildi, isim tutulmadı. Testte sadece sentetik örnek raporlar kullanıldı.
+- Uzaktaki katılımcılar, uygulamaya bu test için geçici açılan bir bağlantıyla telefondan girdi (Cloudflare geçici tüneli). Normal kullanımda uygulama internete açık değildir.
+
+| Katılımcı | Tarih | Sürüm | SUS | Anlama (ilk deneme) | S1 | S2 | S3 |
+|---|---|---|---|---|---|---|---|
+| K3 | 30.11 | ilk (yavaş) | 77,5 | 1/3 (2. denemede 3/3) | 5 | 5 | 5 |
+| K2 | 30.11 | ilk (yavaş) | 62,5 | 3/3 | 3 | 2 | 1 |
+| K5 | 01.12 | hızlı | 95,0 | 3/3 | 5 | 5 | 5 |
+| K4 | 01.12 | hızlı | 92,5 | 3/3 | 5 | 4 | 5 |
+| **Ortalama** | | | **81,9** | **%83** (10/12) | **4,5** | **4,0** | **4,0** |
+
+S1: "Açıklama, tahlil sonuçlarımı anlamama yardımcı oldu." · S2: "Açıklamadaki bilgilere güvendim." · S3: "Yurt dışında bir hastanede bu uygulamayı kullanırdım."
+
+Yorum:
+- SUS ortalaması 81,9. Genel ortalama 68 kabul edilir; 80'in üstü iyi kullanılabilirlik sayılır.
+- En düşük puan (62,5) ilk, yavaş sürümü kullanan bir katılımcıdan geldi. Hızlı sürümü kullanan iki katılımcının puanı 95 ve 92,5.
+  - Ancak katılımcı sayısı çok az olduğu için bu fark hızlandırmaya bağlanamaz, sadece bir gözlemdir.
+- Anlama kontrolünde 12 sorudan 10'u ilk denemede doğru cevaplandı (%83).
+
+Açık uçlu yorumlar (özet):
+- K3: Her şeyi beğendi.
+- K2:
+  - Hızın internete göre değişmesini garip buldu. İnternet zorunluluğu olmasın istedi.
+  - Açıklamalar güzel ama biraz karışık. Bu kadar yüksek/düşük değeri akılda tutmak zor. Sonda, sağlığı en çok etkileyen değerlerin kısa bir özeti olmalı.
+  - Türkiye'ye gelen turistler için başka dil seçenekleri olsun.
+- K5: Telefonda ekranın tamamını göremedi; kaydırabildiğini fark etmeseydi devam edemeyebilirdi.
+- K4: Yorum yazmadı.
+
+Bu yorumlardan çıkan iyileştirmeler:
+- (yapıldı) Telefonda sekmeler artık yana taşmıyor, alt satıra geçiyor; hepsi görünür.
+- (yapıldı) Sonuçların en üstüne "En önemli 3 sonucunuz" özet kutusu eklendi (en çok sapan değerler; kodla üretilir, model kullanılmaz).
+- (gelecek çalışma) Ters yön: Türkiye'ye gelen yabancılar için Türkçe raporu kendi dillerinde açıklama.
+
+**Sınırlılık:** Sadece 4 katılımcı var, hepsi kullanıcının yakın çevresinden. Sonuçlar ön çalışma (pilot) niteliğindedir; genellenemez.

@@ -139,8 +139,25 @@ CSS = f"""
   .ponte-footer {{ color: {MUTED}; font-size: .8rem; margin-top: 2.5rem; padding-top: .8rem;
     border-top: 1px solid {LINE}; }}
 
-  /* sekmeler */
-  .stTabs [data-baseweb="tab"] {{ font-weight: 600; }}
+  /* sekmeler: telefonda yana kaymasın, alt satıra geçsin (kullanıcı testi, K5) */
+  .stTabs [data-baseweb="tab-list"] {{ flex-wrap: wrap; gap: .4rem; overflow: visible !important; }}
+  .stTabs [data-baseweb="tab"] {{ font-weight: 600; background: #EEF5F8; border-radius: 999px;
+    padding: .35rem .9rem !important; height: auto; margin: 0 !important; }}
+  .stTabs [data-baseweb="tab"][aria-selected="true"] {{ background: {INK}; color: #fff; }}
+  .stTabs [data-baseweb="tab"][aria-selected="true"] p {{ color: #fff; }}
+  .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
+
+  /* en önemli sonuçlar özeti (kullanıcı testi, K2) */
+  .ponte-top {{ background: #fff; border: 1px solid {LINE}; border-radius: 18px; padding: .9rem 1.1rem;
+    margin: .4rem 0 1rem; box-shadow: 0 6px 18px rgba(22,50,79,.06); }}
+  .ponte-top h4 {{ margin: 0 0 .5rem; font-size: 1.05rem; color: {INK}; }}
+  .ponte-top ul {{ list-style: none; padding: 0; margin: 0; }}
+  .ponte-top li {{ display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .45rem 0;
+    border-top: 1px solid {LINE}; }}
+  .ponte-top li:first-child {{ border-top: 0; }}
+  .ponte-top .what {{ color: {MUTED}; font-size: .88rem; width: 100%; margin-top: -.15rem; }}
+  .ponte-top .ponte-value {{ font-size: .95rem; }}
+  .ponte-top p {{ color: {MUTED}; font-size: .88rem; margin: .55rem 0 0; }}
 
   @media (max-width: 640px) {{
     .ponte-trust {{ grid-template-columns: 1fr; }}
@@ -240,6 +257,23 @@ def result_card(f, sentences, by_code=False):
             f'<span class="ponte-value">{fmt(f["value"])} {esc(f["unit"])} '
             f'<small>(referans {esc(f["range"])})</small></span></div>{range_bar(f)}'
             f'<p class="ponte-text">{text}</p>{note_html}</div>')
+
+
+def top_summary(facts, codes, n_abnormal):
+    """Kullanıcının akılda tutması gereken en önemli (en çok sapan) sonuçların kısa listesi."""
+    items = []
+    for c in codes:
+        f = facts[c]
+        what = f'<span class="what">{esc(f["what"])}</span>' if f.get("what") else ""
+        items.append(f'<li><b>{esc(f["name"])}</b>{chip(status_of(f))}'
+                     f'<span class="ponte-value">{fmt(f["value"])} {esc(f["unit"])} '
+                     f'<small>(referans {esc(f["range"])})</small></span>{what}</li>')
+    title = "En önemli sonucunuz" if len(codes) == 1 else f"En önemli {len(codes)} sonucunuz"
+    rest = n_abnormal - len(codes)
+    more = (f" Aralığın dışındaki diğer {rest} sonucun ayrıntıları aşağıda, <b>Açıklama</b> bölümünde."
+            if rest > 0 else " Ayrıntılar aşağıda, <b>Açıklama</b> bölümünde.")
+    return (f'<div class="ponte-top"><h4>📌 {title}</h4><ul>{"".join(items)}</ul>'
+            f'<p>Referans aralığından en çok uzaklaşan değerler bunlar. Doktorunuza önce bunları sorun.{more}</p></div>')
 
 
 def note(text, kind="info"):
