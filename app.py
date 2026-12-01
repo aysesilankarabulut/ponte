@@ -16,19 +16,25 @@ ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)                                   # data/ ve results/ yolları buna göre
 sys.path.insert(0, str(ROOT / "src"))
 
-# Projenin kendi modülleri her çalıştırmada yeniden yüklensin: bir dosya değişince
-# Streamlit'i kapatıp açmak gerekmez (Streamlit sadece app.py'yi kendisi yeniler).
-for _f in (ROOT / "src").glob("*.py"):
-    sys.modules.pop(_f.stem, None)
-
-import pipeline as p                              # noqa: E402
-import feedback as fb                             # noqa: E402
-import teachback as tb                            # noqa: E402
-import ocr                                        # noqa: E402
-import ui_style as ui                             # noqa: E402
-import llm                                        # noqa: E402
-from doctor_questions import deviation            # noqa: E402
-from explain import DISCLAIMER, EMERGENCY_NOTE, SEX_NOTE  # noqa: E402
+# Projenin kendi modülleri (src/) bir dosya DEĞİŞİNCE yeniden yüklenir: Streamlit'i kapatıp açmak
+# gerekmez (Streamlit sadece app.py'yi kendisi yeniler). Aynı anda birden çok kullanıcı varken
+# (internet sürümü) yükleme yarışmasın diye kilitle ve sırayla yapılır.
+if not hasattr(sys, "_ponte_reload"):
+    sys._ponte_reload = {"lock": threading.Lock(), "mtimes": {}}
+with sys._ponte_reload["lock"]:
+    _now = {f.stem: f.stat().st_mtime for f in (ROOT / "src").glob("*.py")}
+    if _now != sys._ponte_reload["mtimes"]:
+        for _name in _now:
+            sys.modules.pop(_name, None)
+        sys._ponte_reload["mtimes"] = _now
+    import pipeline as p                          # noqa: E402
+    import feedback as fb                         # noqa: E402
+    import teachback as tb                        # noqa: E402
+    import ocr                                    # noqa: E402
+    import ui_style as ui                         # noqa: E402
+    import llm                                    # noqa: E402
+    from doctor_questions import deviation        # noqa: E402
+    from explain import DISCLAIMER, EMERGENCY_NOTE, SEX_NOTE  # noqa: E402
 
 # İnternet sürümü (Streamlit Community Cloud): Groq anahtarı sitenin "Secrets" ayarından gelir
 try:
