@@ -228,3 +228,25 @@ Bu yorumlardan çıkan iyileştirmeler:
 - (gelecek çalışma) Ters yön: Türkiye'ye gelen yabancılar için Türkçe raporu kendi dillerinde açıklama.
 
 **Sınırlılık:** Sadece 4 katılımcı var, hepsi kullanıcının yakın çevresinden. Sonuçlar ön çalışma (pilot) niteliğindedir; genellenemez.
+
+## 13. İnternet sürümü (bulut modeli)
+Kullanıcı testindeki geri bildirim üzerine uygulamaya sabit bir internet adresi verildi.
+- **Sorun:** Ücretsiz internet sunucuları 8B modeli çalıştıracak kadar güçlü değil.
+- **Çözüm:** Dil modeli bulutta, Groq servisinde çalışır. Arayüz Streamlit Community Cloud'da yayında. İkisi de ücretsiz.
+- **İki çalışma modu:** Gelişmiş ayarlardan seçilir.
+  - **Bulut (Groq):** Çok hızlı. Rapor metni Groq'a gönderilir, Ponte raporu kaydetmez.
+  - **Bu bilgisayar (Ollama):** Rapor bilgisayardan çıkmaz, ama daha yavaştır.
+  - Ekrandaki "güven" metni seçilen moda göre değişir. Kullanıcıya hangi durumda raporunun nereye gittiği açıkça söylenir.
+- **Model değişikliği:** Groq, deneylerde kullanılan Llama 3.1 8B'yi artık sunmuyor. Bulutta `openai/gpt-oss-20b` kullanıldı (kısa düşünme ayarıyla), daha güçlü seçenek olarak `openai/gpt-oss-120b`.
+  - Okuma, açıklama ve doktor soruları kodu iki modda da aynıdır. Doğrulama katmanı her iki modelin cümlelerini de aynı kurallarla denetler.
+
+İlk ölçüm (GPT-OSS 20B, 2 örnek rapor, `src/groq_check.py`):
+
+| Rapor | Okuma | Açıklama + doktor soruları | Kabul edilen cümle | Reddedilen | Kodun eklediği |
+|---|---|---|---|---|---|
+| it_010 | 0,6 sn | 1,9 sn | 13 | 0 | 0 |
+| de_011 | 0,4 sn | 1,7 sn | 8 | 0 | 0 |
+
+- Karşılaştırma: aynı iş bilgisayarda (Ollama, CPU) okuma için ~30 sn, açıklama için 3–5 dk sürüyor.
+- **Sınırlılık:** Bölüm 2–9'daki doğruluk sonuçları Llama 3.1 8B ile ölçüldü. Bulut modeli için okuma ve açıklama testleri ayrıca tekrarlanmalı.
+- Ücretsiz Groq kotası dakikalık istek ve kelime sayısıyla sınırlı. Kota dolunca uygulama birkaç saniye bekleyip tekrar dener.
