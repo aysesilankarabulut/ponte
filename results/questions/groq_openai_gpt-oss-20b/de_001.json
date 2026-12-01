@@ -1,0 +1,63 @@
+{
+  "model": "groq:openai/gpt-oss-20b",
+  "seconds": 5.3,
+  "chosen": [
+    "2951-2",
+    "718-7",
+    "17861-6"
+  ],
+  "raw": "{\"questions\":[{\"fact\":\"17861-6\",\"tr\":\"Kalsiyum değerimin düşük çıkmasının olası sebepleri nelerdir?\",\"doc\":\"Was sind mögliche Ursachen für meinen niedrigen Calciumwert?\"},{\"fact\":\"2951-2\",\"tr\":\"Sodyum değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"Was sind mögliche Ursachen für meinen hohen Natriumwert?\"},{\"fact\":\"718-7\",\"tr\":\"Hemoglobin değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"Was sind mögliche Ursachen für meinen hohen Hämoglobinwert?\"}]}",
+  "accepted": [
+    {
+      "fact": "17861-6",
+      "tr": "Kalsiyum değerimin düşük çıkmasının olası sebepleri nelerdir?",
+      "doc": "Was sind mögliche Ursachen für meinen niedrigen Calciumwert?"
+    },
+    {
+      "fact": "2951-2",
+      "tr": "Sodyum değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Was sind mögliche Ursachen für meinen hohen Natriumwert?"
+    },
+    {
+      "fact": "718-7",
+      "tr": "Hemoglobin değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Was sind mögliche Ursachen für meinen hohen Hämoglobinwert?"
+    }
+  ],
+  "rejected": [],
+  "final": [
+    {
+      "fact": "2951-2",
+      "tr": "Sodyum değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Was sind mögliche Ursachen für meinen hohen Natriumwert?"
+    },
+    {
+      "fact": "718-7",
+      "tr": "Hemoglobin değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Was sind mögliche Ursachen für meinen hohen Hämoglobinwert?"
+    },
+    {
+      "fact": "17861-6",
+      "tr": "Kalsiyum değerimin düşük çıkmasının olası sebepleri nelerdir?",
+      "doc": "Was sind mögliche Ursachen für meinen niedrigen Calciumwert?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Bu sonuçlar için bir tedaviye ya da ilaca ihtiyacım var mı?",
+      "doc": "Brauche ich wegen dieser Ergebnisse eine Behandlung oder Medikamente?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Beslenmemde ya da yaşam tarzımda bir değişiklik yapmalı mıyım?",
+      "doc": "Sollte ich meine Ernährung oder meinen Lebensstil ändern?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Tahlili ne zaman tekrarlamalıyım?",
+      "doc": "Wann sollte ich die Untersuchung wiederholen?"
+    }
+  ]
+}

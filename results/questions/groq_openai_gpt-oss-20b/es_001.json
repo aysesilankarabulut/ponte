@@ -1,0 +1,63 @@
+{
+  "model": "groq:openai/gpt-oss-20b",
+  "seconds": 7.6,
+  "chosen": [
+    "1988-5",
+    "2951-2",
+    "6768-6"
+  ],
+  "raw": "{\"questions\":[{\"fact\":\"1988-5\",\"tr\":\"CRP değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"¿Cuáles son las posibles causas de que mi nivel de CRP esté alto?\"},{\"fact\":\"2951-2\",\"tr\":\"Sodyum değerimin düşük çıkmasının olası sebepleri nelerdir?\",\"doc\":\"¿Cuáles son las posibles causas de que mi nivel de sodio esté bajo?\"},{\"fact\":\"6768-6\",\"tr\":\"Alkalen fosfataz değerimin düşük çıkmasının olası sebepleri nelerdir?\",\"doc\":\"¿Cuáles son las posibles causas de que mi nivel de ALP esté bajo?\"}]}",
+  "accepted": [
+    {
+      "fact": "1988-5",
+      "tr": "CRP değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "¿Cuáles son las posibles causas de que mi nivel de CRP esté alto?"
+    },
+    {
+      "fact": "2951-2",
+      "tr": "Sodyum değerimin düşük çıkmasının olası sebepleri nelerdir?",
+      "doc": "¿Cuáles son las posibles causas de que mi nivel de sodio esté bajo?"
+    },
+    {
+      "fact": "6768-6",
+      "tr": "Alkalen fosfataz değerimin düşük çıkmasının olası sebepleri nelerdir?",
+      "doc": "¿Cuáles son las posibles causas de que mi nivel de ALP esté bajo?"
+    }
+  ],
+  "rejected": [],
+  "final": [
+    {
+      "fact": "1988-5",
+      "tr": "CRP değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "¿Cuáles son las posibles causas de que mi nivel de CRP esté alto?"
+    },
+    {
+      "fact": "2951-2",
+      "tr": "Sodyum değerimin düşük çıkmasının olası sebepleri nelerdir?",
+      "doc": "¿Cuáles son las posibles causas de que mi nivel de sodio esté bajo?"
+    },
+    {
+      "fact": "6768-6",
+      "tr": "Alkalen fosfataz değerimin düşük çıkmasının olası sebepleri nelerdir?",
+      "doc": "¿Cuáles son las posibles causas de que mi nivel de ALP esté bajo?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Bu sonuçlar için bir tedaviye ya da ilaca ihtiyacım var mı?",
+      "doc": "¿Necesito algún tratamiento o medicamento por estos resultados?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Beslenmemde ya da yaşam tarzımda bir değişiklik yapmalı mıyım?",
+      "doc": "¿Debo cambiar algo en mi alimentación o en mi estilo de vida?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Tahlili ne zaman tekrarlamalıyım?",
+      "doc": "¿Cuándo debo repetir los análisis?"
+    }
+  ]
+}

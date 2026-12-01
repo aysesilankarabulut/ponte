@@ -1,0 +1,63 @@
+{
+  "model": "groq:openai/gpt-oss-20b",
+  "seconds": 7.4,
+  "chosen": [
+    "1988-5",
+    "4548-4",
+    "2571-8"
+  ],
+  "raw": "{\"questions\":[{\"fact\":\"1988-5\",\"tr\":\"CRP değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"What could be causing my CRP to be high?\"},{\"fact\":\"2571-8\",\"tr\":\"Triglyceride değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"What could be causing my triglycerides to be high?\"},{\"fact\":\"4548-4\",\"tr\":\"HbA1c değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"What could be causing my HbA1c to be high?\"}]}",
+  "accepted": [
+    {
+      "fact": "1988-5",
+      "tr": "CRP değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "What could be causing my CRP to be high?"
+    },
+    {
+      "fact": "2571-8",
+      "tr": "Triglyceride değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "What could be causing my triglycerides to be high?"
+    },
+    {
+      "fact": "4548-4",
+      "tr": "HbA1c değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "What could be causing my HbA1c to be high?"
+    }
+  ],
+  "rejected": [],
+  "final": [
+    {
+      "fact": "1988-5",
+      "tr": "CRP değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "What could be causing my CRP to be high?"
+    },
+    {
+      "fact": "4548-4",
+      "tr": "HbA1c değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "What could be causing my HbA1c to be high?"
+    },
+    {
+      "fact": "2571-8",
+      "tr": "Triglyceride değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "What could be causing my triglycerides to be high?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Bu sonuçlar için bir tedaviye ya da ilaca ihtiyacım var mı?",
+      "doc": "Do I need any treatment or medication because of these results?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Beslenmemde ya da yaşam tarzımda bir değişiklik yapmalı mıyım?",
+      "doc": "Should I change my diet or lifestyle?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Tahlili ne zaman tekrarlamalıyım?",
+      "doc": "When should I repeat the tests?"
+    }
+  ]
+}

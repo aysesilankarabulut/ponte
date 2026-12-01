@@ -1,0 +1,63 @@
+{
+  "model": "groq:openai/gpt-oss-20b",
+  "seconds": 4.7,
+  "chosen": [
+    "789-8",
+    "2345-7",
+    "2276-4"
+  ],
+  "raw": "{\"questions\":[{\"fact\":\"2276-4\",\"tr\":\"Ferritin değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"Quali sono le possibili cause di un valore di ferritina alto?\"},{\"fact\":\"2345-7\",\"tr\":\"Glikoz değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"Quali sono le possibili cause di un valore di glucosio alto?\"},{\"fact\":\"789-8\",\"tr\":\"Eritrosit değerimin yüksek çıkmasının olası sebepleri nelerdir?\",\"doc\":\"Quali sono le possibili cause di un valore di eritrociti alto?\"}]}",
+  "accepted": [
+    {
+      "fact": "2276-4",
+      "tr": "Ferritin değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Quali sono le possibili cause di un valore di ferritina alto?"
+    },
+    {
+      "fact": "2345-7",
+      "tr": "Glikoz değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Quali sono le possibili cause di un valore di glucosio alto?"
+    },
+    {
+      "fact": "789-8",
+      "tr": "Eritrosit değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Quali sono le possibili cause di un valore di eritrociti alto?"
+    }
+  ],
+  "rejected": [],
+  "final": [
+    {
+      "fact": "789-8",
+      "tr": "Eritrosit değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Quali sono le possibili cause di un valore di eritrociti alto?"
+    },
+    {
+      "fact": "2345-7",
+      "tr": "Glikoz değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Quali sono le possibili cause di un valore di glucosio alto?"
+    },
+    {
+      "fact": "2276-4",
+      "tr": "Ferritin değerimin yüksek çıkmasının olası sebepleri nelerdir?",
+      "doc": "Quali sono le possibili cause di un valore di ferritina alto?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Bu sonuçlar için bir tedaviye ya da ilaca ihtiyacım var mı?",
+      "doc": "Ho bisogno di una terapia o di farmaci per questi risultati?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Beslenmemde ya da yaşam tarzımda bir değişiklik yapmalı mıyım?",
+      "doc": "Devo cambiare qualcosa nella mia alimentazione o nel mio stile di vita?"
+    },
+    {
+      "fact": "GENERAL",
+      "by": "code",
+      "tr": "Tahlili ne zaman tekrarlamalıyım?",
+      "doc": "Quando devo ripetere gli esami?"
+    }
+  ]
+}

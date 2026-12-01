@@ -233,6 +233,7 @@ Bu yorumlardan çıkan iyileştirmeler:
 Kullanıcı testindeki geri bildirim üzerine uygulamaya sabit bir internet adresi verildi.
 - **Sorun:** Ücretsiz internet sunucuları 8B modeli çalıştıracak kadar güçlü değil.
 - **Çözüm:** Dil modeli bulutta, Groq servisinde çalışır. Arayüz Streamlit Community Cloud'da yayında. İkisi de ücretsiz.
+- **Adres:** https://ponte-tahlil.streamlit.app
 - **İki çalışma modu:** Gelişmiş ayarlardan seçilir.
   - **Bulut (Groq):** Çok hızlı. Rapor metni Groq'a gönderilir, Ponte raporu kaydetmez.
   - **Bu bilgisayar (Ollama):** Rapor bilgisayardan çıkmaz, ama daha yavaştır.
@@ -248,5 +249,28 @@ Kullanıcı testindeki geri bildirim üzerine uygulamaya sabit bir internet adre
 | de_011 | 0,4 sn | 1,7 sn | 8 | 0 | 0 |
 
 - Karşılaştırma: aynı iş bilgisayarda (Ollama, CPU) okuma için ~30 sn, açıklama için 3–5 dk sürüyor.
-- **Sınırlılık:** Bölüm 2–9'daki doğruluk sonuçları Llama 3.1 8B ile ölçüldü. Bulut modeli için okuma ve açıklama testleri ayrıca tekrarlanmalı.
 - Ücretsiz Groq kotası dakikalık istek ve kelime sayısıyla sınırlı. Kota dolunca uygulama birkaç saniye bekleyip tekrar dener.
+
+### 13a. Bulut modeliyle testlerin tekrarı (`src/cloud_test.py`, GPT-OSS 20B)
+Aynı testler, aynı raporlarla bulut modeliyle tekrarlandı.
+
+| Test | Llama 3.1 8B (bilgisayar) | GPT-OSS 20B (bulut) |
+|---|---|---|
+| Son test, alan doğruluğu (60 rapor) | %100 | **%99,9** |
+| Son test, kaçırılan anormal değer | 0 / 692 | 1 / 692 (kullanıcıya "okunamadı" uyarısıyla gösterildi) |
+| Okuma süresi | 113 sn/rapor | **4,4 sn/rapor** |
+| Açıklama: modelin yazdığı cümle (20 rapor, 248 normal dışı değer) | 248 | 248 |
+| Açıklama: reddedilen cümle | 1 (%0,4) | **0** |
+| Açıklama: kodun eklediği güvenli cümle | 1 | 0 |
+| Açıklama süresi | 287 sn/rapor | **16 sn/rapor** |
+| Doktor soruları (4 rapor): kabul / red | 12 / 0 | 12 / 0 |
+
+Notlar:
+- Okuma, arayüzün bugünkü yoluyla yapıldı (kod-önce). 60 raporda toplam 116 satır modele soruldu (rapor başına ~1,9). Llama sütunundaki okuma sonucu ise önceki yolla (bölüm 9) ölçülmüştü.
+- Tek hata: İtalyanca raporda "GOT 51,2 U/L (< 40,0)" satırı. "GOT", AST'nin İtalyanca kısaltmasıdır (glutammico-ossalacetica transaminasi). Model bu kısaltmayı tanımadı.
+  - Satır sessizce kaybolmadı: "tahlile benzeyen ama okunamayan satır" kuralı onu kullanıcıya uyarı olarak gösterdi.
+  - Kısaltma listesine "GOT/GPT" eklemek bu hatayı giderir. Ama test setindeki bir hataya bakarak yapılacağı için, ölçüm bu hâliyle bırakıldı.
+- Açıklamada süre 16 sn/rapor. Bunun büyük kısmı ücretsiz kotadaki bekleme. Arayüzde tek bir raporun açıklaması ~2 sn sürüyor (bkz. ilk ölçüm).
+- **Sınırlılık:**
+  - Doğrulayıcı sayıları, yönü, "normal" iddiasını, teşhis ve küçümseme ifadelerini denetler. Cümlenin tıbbi anlam kalitesini denetlemez.
+  - Uzman değerlendirmesi (bölüm 6) Llama cümleleriyle yapıldı. GPT-OSS cümleleri için ayrıca uzman değerlendirmesi yapılmadı.

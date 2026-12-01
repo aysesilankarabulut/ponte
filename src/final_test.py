@@ -24,8 +24,11 @@ def main():
     ap.add_argument("--model", default="llama3.1:8b")
     ap.add_argument("--folder", default="data/reports_final")
     ap.add_argument("--report-only", action="store_true")
+    ap.add_argument("--code-first", action="store_true",
+                    help="arayüzün bugünkü yolu: önce kod okur, modele sadece emin olunamayan satırlar")
     args = ap.parse_args()
-    out = Path("results/final") / args.model.replace(":", "_")
+    out = Path("results/final") / (args.model.replace(":", "_").replace("/", "_")
+                                   + ("_kod_once" if args.code_first else ""))
     out.mkdir(parents=True, exist_ok=True)
     reports = sorted(Path(args.folder).glob("*.txt"))
     if not reports:
@@ -38,8 +41,10 @@ def main():
             if target.exists():
                 continue
             t = time.time()
-            r = p.read_report(rp.read_text(encoding="utf-8"), args.model, direct=True)
-            target.write_text(json.dumps({"seconds": round(time.time() - t, 1), "raw": r["raw"],
+            r = p.read_report(rp.read_text(encoding="utf-8"), args.model,
+                              direct=not args.code_first, code_first=args.code_first)
+            target.write_text(json.dumps({"seconds": round(time.time() - t, 1), "raw": r.get("raw"),
+                                          "asked": r.get("asked"),
                                           "rows": r["rows"], "unread": r["unread"]},
                                          ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"[{i}/{len(reports)}] {rp.stem}: {len(r['rows'])} tahlil, "
@@ -67,7 +72,7 @@ def main():
         print(f"{key:<20}{c / t:>8.1%}")
     print(f"Kaçırılan anormal değer: {miss}/{ab}")
     print(f"Okunamayan satır uyarısı: {unread}")
-    print(f"Ortalama okuma süresi: {sum(secs) / len(secs):.0f} sn/rapor")
+    print(f"Ortalama okuma süresi: {sum(secs) / len(secs):.1f} sn/rapor")
 
 
 if __name__ == "__main__":
