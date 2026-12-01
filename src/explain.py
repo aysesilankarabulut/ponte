@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import llm
 from generate_report import LANGS
 from read_llm import OLLAMA_URL
 from verify import fmt, verify
@@ -149,23 +150,12 @@ def parse_sentences(raw):
 
 
 def ask_model(model, facts):
-    req = urllib.request.Request(OLLAMA_URL, data=json.dumps(request_body(model, facts)).encode("utf-8"),
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=1200) as resp:
-        return json.loads(resp.read())["message"]["content"]
+    return llm.chat(request_body(model, facts), timeout=1200)
 
 
 def stream_model(model, facts):
     """Modelin cevabını parça parça verir (yazdıkça). Her parça bir metin parçasıdır."""
-    req = urllib.request.Request(OLLAMA_URL, data=json.dumps(request_body(model, facts, True)).encode("utf-8"),
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=1200) as resp:
-        for line in resp:
-            if line.strip():
-                chunk = json.loads(line)
-                yield chunk.get("message", {}).get("content", "")
-                if chunk.get("done"):
-                    break
+    yield from llm.chat_stream(request_body(model, facts, True), timeout=1200)
 
 
 def render(facts, accepted, added):

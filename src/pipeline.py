@@ -225,6 +225,9 @@ def results_table(facts):
 def warm_up(model):
     """Modeli belleğe önceden yükler (ilk istekteki bekleme süresini azaltır)."""
     import urllib.request
+    import llm
+    if llm.is_cloud(model):                      # bulutta model hep hazır
+        return
     body = json.dumps({"model": model, "messages": [], "keep_alive": "30m"}).encode("utf-8")
     req = urllib.request.Request(rh.OLLAMA_URL, data=body, headers={"Content-Type": "application/json"})
     try:

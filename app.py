@@ -26,8 +26,16 @@ import feedback as fb                             # noqa: E402
 import teachback as tb                            # noqa: E402
 import ocr                                        # noqa: E402
 import ui_style as ui                             # noqa: E402
+import llm                                        # noqa: E402
 from doctor_questions import deviation            # noqa: E402
 from explain import DISCLAIMER, EMERGENCY_NOTE, SEX_NOTE  # noqa: E402
+
+# İnternet sürümü (Streamlit Community Cloud): Groq anahtarı sitenin "Secrets" ayarından gelir
+try:
+    if "GROQ_API_KEY" in st.secrets:
+        os.environ.setdefault("GROQ_API_KEY", st.secrets["GROQ_API_KEY"])
+except Exception:                                 # secrets dosyası yoksa sorun değil
+    pass
 
 st.set_page_config(page_title="Ponte", page_icon="🌉", layout="centered",
                    initial_sidebar_state="collapsed")
@@ -39,6 +47,35 @@ def warm(model_name):
     """Sayfa açılınca modeli arka planda belleğe yükler; ilk istekte beklemeyi azaltır."""
     threading.Thread(target=p.warm_up, args=(model_name,), daemon=True).start()
     return True
+
+MODEL_LABELS = {
+    "groq:openai/gpt-oss-20b": "Bulutta, çok hızlı – GPT-OSS 20B (Groq)",
+    "groq:openai/gpt-oss-120b": "Bulutta, daha güçlü – GPT-OSS 120B (Groq)",
+    "llama3.1:8b": "Bu bilgisayarda, gizli – Llama 3.1 8B (Ollama)",
+    "llama3.2:3b": "Bu bilgisayarda – Llama 3.2 3B (Ollama, hızlı ama hatalı)",
+}
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def available_models():
+    """Kullanılabilen modeller: Groq anahtarı varsa bulut, Ollama açıksa bu bilgisayar."""
+    found = []
+    if llm.groq_key():
+        try:                                       # Groq'un model listesi değişebiliyor: hesapta olanlar
+            cloud = {"groq:" + m for m in llm.groq_models()}
+        except Exception:
+            cloud = set(MODEL_LABELS)
+        found = [m for m in MODEL_LABELS if llm.is_cloud(m) and m in cloud]
+    if llm.ollama_running():
+        found += [m for m in MODEL_LABELS if not llm.is_cloud(m)]
+    return found
+
+
+MODELS = available_models()
+if st.session_state.get("model_choice") not in MODELS:
+    st.session_state.pop("model_choice", None)
+model = st.session_state.get("model_choice") or (MODELS[0] if MODELS else "llama3.1:8b")
+CLOUD = llm.is_cloud(model)
 
 STATUS_ICON = {"yüksek": "🔴 Yüksek", "düşük": "🔵 Düşük", "sınırda yüksek": "🟠 Sınırda yüksek",
                "sınırda düşük": "🟠 Sınırda düşük", "normal": "🟢 Normal"}
@@ -127,10 +164,13 @@ with st.container(border=True):
     go = st.button("Raporumu açıkla", type="primary", disabled=not text.strip())
     if not text.strip():
         st.caption("Düğme, rapor metni kutuya gelince açılır.")
-    st.caption("İşlem yaklaşık 5 dakika sürer. Değerleriniz 2 dakika içinde görünür; "
-               "açıklama cümleleri yazıldıkça eklenir.")
+    if CLOUD:
+        st.caption("Sonuçlarınız birkaç saniye içinde görünür.")
+    else:
+        st.caption("Değerleriniz yaklaşık yarım dakikada görünür; yapay zekâ açıklamaları "
+                   "birkaç dakika içinde arka planda iyileştirir.")
 
-st.markdown(ui.TRUST_HTML, unsafe_allow_html=True)
+st.markdown(ui.TRUST_CLOUD_HTML if CLOUD else ui.TRUST_HTML, unsafe_allow_html=True)
 
 def local_address(port=8501):
     """Bu bilgisayarın ev ağındaki adresi (telefondan açmak için). İnternete veri göndermez:
@@ -165,9 +205,14 @@ with st.expander("📱 Telefondan açın"):
         st.caption("Bu bilgisayar şu an bir ağa bağlı görünmüyor.")
 
 with st.expander("Gelişmiş ayarlar"):
-    model = st.selectbox("Dil modeli", ["llama3.1:8b", "llama3.2:3b"],
-                         help="8B daha doğru ama daha yavaş; 3B daha hızlı ama çok daha fazla hata yapar.")
-    st.caption("Uygulama, dil modelini Ollama ile bu bilgisayarda çalıştırır.")
+    if MODELS:
+        st.selectbox("Yapay zekâ nerede çalışsın?", MODELS, key="model_choice",
+                     format_func=MODEL_LABELS.get,
+                     help="Bulut: çok hızlı, ama rapor Groq'a gönderilir. "
+                          "Bu bilgisayar: rapor bilgisayardan çıkmaz, ama daha yavaştır.")
+    else:
+        st.warning("Yapay zekâ bulunamadı: Ollama kapalı ve Groq anahtarı yok. Değerler yine okunur, "
+                   "açıklamaları uygulamanın kendisi yazar.")
 warm(model)
 
 @st.cache_resource
@@ -187,9 +232,15 @@ if go:
                 st.stop()
             status.update(label=f"{len(read['rows'])} tahlil okundu ({read['seconds']:.0f} sn)",
                           state="complete")
-    except urllib.error.URLError:
-        st.error("Dil modeline bağlanılamadı. Ollama açık mı? "
-                 "Görev çubuğunda lama simgesi görünmüyorsa Ollama uygulamasını başlatın.")
+    except urllib.error.URLError as err:
+        if not CLOUD:
+            st.error("Dil modeline bağlanılamadı. Ollama açık mı? "
+                     "Görev çubuğunda lama simgesi görünmüyorsa Ollama uygulamasını başlatın.")
+        elif getattr(err, "code", None) == 401:
+            st.error("Groq API anahtarı geçersiz. .streamlit/secrets.toml dosyasındaki anahtarı kontrol edin.")
+        else:
+            st.error("Bulut yapay zekâ servisine (Groq) bağlanılamadı. İnternet bağlantınızı kontrol edin "
+                     "ya da Gelişmiş ayarlar'dan \"Bu bilgisayarda\" seçeneğini deneyin.")
         st.stop()
     rid = tb.report_id(text)
     expl0 = p.quick_explanation(read["rows"])            # anında: kodun güvenli cümleleri
@@ -398,4 +449,4 @@ if res:
 
     st.markdown(ui.note(DISCLAIMER), unsafe_allow_html=True)
 
-st.markdown(ui.FOOTER_HTML, unsafe_allow_html=True)
+st.markdown(ui.FOOTER_CLOUD_HTML if CLOUD else ui.FOOTER_HTML, unsafe_allow_html=True)

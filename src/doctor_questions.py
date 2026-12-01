@@ -23,6 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from explain import build_facts
+import llm
 from generate_report import LANGS
 from read_llm import OLLAMA_URL
 from verify import check_question
@@ -110,10 +111,7 @@ def ask_model(model, facts, codes, doc_lang, doc_names):
                           "content": INSTRUCTIONS.format(doc_lang=LANG_NAMES[doc_lang])},
                          {"role": "user", "content": json.dumps(abnormal, ensure_ascii=False)}],
             "options": {"temperature": 0, "num_ctx": 4096}}
-    req = urllib.request.Request(OLLAMA_URL, data=json.dumps(body).encode("utf-8"),
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=1200) as resp:
-        return json.loads(resp.read())["message"]["content"]
+    return llm.chat(body, timeout=1200)
 
 
 def template_test_question(code, f, doc_lang, doc_names):

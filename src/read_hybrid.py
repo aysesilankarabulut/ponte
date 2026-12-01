@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import llm
 from generate_report import LANGS
 from parse_rules import canonical_units, flag, normalize_unit, to_float
 from read_llm import OLLAMA_URL, candidate_lines
@@ -84,10 +85,7 @@ def ask_model(model, instructions, text, schema):
         ],
         "options": {"temperature": 0, "num_ctx": 4096},
     }
-    req = urllib.request.Request(OLLAMA_URL, data=json.dumps(body).encode("utf-8"),
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=900) as resp:
-        return json.loads(resp.read())["message"]["content"]
+    return llm.chat(body, timeout=900)
 
 
 def _key(text):

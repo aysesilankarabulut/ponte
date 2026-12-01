@@ -189,6 +189,15 @@ TRUST_HTML = """<div class="ponte-trust">
 <div><i>🩺</i><b>Teşhis koymaz</b><span>Sonuçlarınızı anlamanıza yardım eder; kararı doktorunuzla verirsiniz.</span></div>
 </div>"""
 
+TRUST_CLOUD_HTML = """<div class="ponte-trust">
+<div><i>🔒</i><b>Raporunuz saklanmaz</b><span>Açıklama için rapor, bulutta çalışan bir yapay zekâ servisine (Groq) gönderilir; Ponte raporu kaydetmez. Adınızı ya da kimlik numaranızı yazmayın.</span></div>
+<div><i>✔️</i><b>Her cümle kontrol edilir</b><span>Sayısı ya da yönü yanlış olan açıklama size gösterilmez.</span></div>
+<div><i>🩺</i><b>Teşhis koymaz</b><span>Sonuçlarınızı anlamanıza yardım eder; kararı doktorunuzla verirsiniz.</span></div>
+</div>"""
+
+FOOTER_CLOUD_HTML = ('<div class="ponte-footer">Ponte, KTO Karatay Üniversitesi bitirme projesi (2026). '
+                     'Açıklamalar bulutta çalışan bir dil modeliyle (Groq) yazılır ve kodla doğrulanır.</div>')
+
 FOOTER_HTML = ('<div class="ponte-footer">Ponte, KTO Karatay Üniversitesi bitirme projesi (2026). '
                'Açıklamalar bu bilgisayarda çalışan bir dil modeliyle yazılır ve kodla doğrulanır.</div>')
 
