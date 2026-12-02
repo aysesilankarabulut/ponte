@@ -6,6 +6,7 @@ Fikir: Lago Maggiore'de gölden gün batımına geçen renkler; üstte soluk bir
 Yazı tipleri (Lora, DM Sans) uygulamanın içinde gelir (static/fonts); internetten yüklenmez.
 """
 import html
+import re
 
 INK = "#16324F"
 MUTED = "#4B6378"
@@ -254,11 +255,20 @@ def range_bar(f):
     return "".join(parts)
 
 
+DECIMAL_DOT = re.compile(r"(?<![\d.,])(\d+)\.(\d+)(?![\d.,])")
+
+
+def tr_decimal(text):
+    """Model bazen ondalığı noktayla yazıyor (152.6); ekranda Türkçe yazım kullanılır (152,6).
+    Sayının değeri değişmez; doğrulama, cümle ekrana gelmeden önce iki yazımı da tanıyarak yapılır."""
+    return DECIMAL_DOT.sub(r"\1,\2", text)
+
+
 def result_card(f, sentences, by_code=False):
     """Bir normal dışı sonuç: ad, durum, değer, aralık çubuğu ve açıklama cümleleri."""
     level = status_of(f)
     color = STATUS[level][0]
-    text = " ".join(esc(s) for s in sentences)
+    text = " ".join(esc(tr_decimal(s)) for s in sentences)
     note_html = ('<div class="ponte-code">Bu açıklamayı uygulamanın kendisi yazdı '
                  '(dil modelinin cümlesi doğrulamadan geçemedi).</div>') if by_code else ""
     return (f'<div class="ponte-card" style="border-left-color:{color}">'
